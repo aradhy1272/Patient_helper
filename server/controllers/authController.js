@@ -19,7 +19,7 @@ const registerStepOne = async (req, res) => {
       return res.status(500).json({ message: "JWT_SECRET is not configured" });
     }
 
-    const existingUser = await pool.query("SELECT email FROM users WHERE email=$1", [email]);
+    const existingUser = await pool.query("SELECT email FROM users WHERE email = ?", [email]);
     if (existingUser.rows.length > 0) {
       return res.status(409).json({ message: "User already exists with this email" });
     }
@@ -70,29 +70,29 @@ const completeRegistration = async (req, res) => {
       return res.status(400).json({ message: "details.name is required" });
     }
 
-    await client.query("BEGIN");
+    await client.beginTransaction();
 
-    const existingUser = await client.query("SELECT email FROM users WHERE email=$1", [email]);
+    const existingUser = await client.query("SELECT email FROM users WHERE email = ?", [email]);
     if (existingUser.rows.length > 0) {
-      await client.query("ROLLBACK");
+      await client.rollback();
       return res.status(409).json({ message: "User already exists with this email" });
     }
 
     await client.query(
-      "INSERT INTO users (email, role, password) VALUES ($1, $2, $3)",
+      "INSERT INTO users (email, role, password) VALUES (?, ?, ?)",
       [email, role, passwordHash]
     );
 
     if (role === "patient") {
       await client.query(
         `INSERT INTO patient_details (email, name, dob, gender, contact_no)
-         VALUES ($1, $2, $3, $4, $5)`,
+         VALUES (?, ?, ?, ?, ?)`,
         [email, name, dob || null, gender || null, contact_no || null]
       );
     } else {
       await client.query(
         `INSERT INTO doctor_details (email, name, dob, gender, contact_no, registration_no, qualification)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
           email,
           name,
@@ -105,7 +105,7 @@ const completeRegistration = async (req, res) => {
       );
     }
 
-    await client.query("COMMIT");
+    await client.commit();
 
     const authToken = jwt.sign({ email, role }, process.env.JWT_SECRET, { expiresIn: "1d" });
 
@@ -115,7 +115,7 @@ const completeRegistration = async (req, res) => {
       token: authToken,
     });
   } catch (error) {
-    await client.query("ROLLBACK");
+    await client.rollback();
     if (error.name === "TokenExpiredError") {
       return res.status(401).json({ message: "Registration token expired. Restart step 1." });
     }
@@ -135,7 +135,7 @@ const loginUser = async (req, res) => {
 
     // check user
     const user = await pool.query(
-      "SELECT * FROM users WHERE email=$1",
+      "SELECT * FROM users WHERE email = ?",
       [email]
     );
 

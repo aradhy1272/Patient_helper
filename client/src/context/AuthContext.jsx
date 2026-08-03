@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import api from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -15,6 +16,22 @@ function parseStoredUser() {
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem('mediconnect-token') || null);
   const [user, setUser] = useState(parseStoredUser);
+
+  useEffect(() => {
+    if (token && !user?.name) {
+      api.get('/patient/me')
+        .then((res) => {
+          if (res.data?.patient?.name) {
+            setUser((prev) => {
+              const updated = { ...prev, name: res.data.patient.name };
+              localStorage.setItem('mediconnect-user', JSON.stringify(updated));
+              return updated;
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  }, [token, user?.name]);
 
   const login = ({ token: nextToken, user: nextUser }) => {
     setToken(nextToken);
@@ -58,3 +75,4 @@ export function useAuth() {
   }
   return context;
 }
+

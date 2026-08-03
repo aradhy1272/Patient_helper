@@ -1,11 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 function Navbar() {
   const { t, i18n } = useTranslation('common');
   const { isDark, toggleTheme } = useTheme();
+  const { isAuthenticated, user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const displayName = user?.name || (user?.email ? user.email.split('@')[0] : 'User');
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
@@ -159,22 +169,54 @@ function Navbar() {
             {isDark ? t('nav.themeLight') : t('nav.themeDark')}
           </button>
 
-          {/* Auth Buttons */}
-          <Link
-            to="/login"
-            className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-50"
-          >
-            {t('nav.signIn')}
-          </Link>
+          {/* User Profile or Auth Buttons */}
+          {isAuthenticated ? (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/dashboard"
+                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-sm font-semibold transition ${
+                  isDark
+                    ? 'border-slate-700 bg-slate-800/90 text-slate-100 hover:bg-slate-700'
+                    : 'border-slate-200 bg-slate-100 text-slate-800 hover:bg-slate-200'
+                }`}
+              >
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white uppercase">
+                  {displayName[0] || 'U'}
+                </span>
+                <span>{displayName}</span>
+              </Link>
 
-          <Link
-            to="/register"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
-          >
-            {t('nav.getStarted')}
-          </Link>
+              <button
+                onClick={handleLogout}
+                className={`rounded-xl border px-3 py-1.5 text-sm font-semibold transition ${
+                  isDark
+                    ? 'border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20'
+                    : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100'
+                }`}
+              >
+                Logout
+              </button>
+            </div>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-50"
+              >
+                {t('nav.signIn')}
+              </Link>
+              <Link
+                to="/register"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+              >
+                {t('nav.getStarted')}
+              </Link>
+            </>
+          )}
 
         </div>
+
+
 
         {/* Mobile Menu Button */}
         <button

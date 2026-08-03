@@ -9,20 +9,16 @@ const registerPatient = async (req, res) => {
       return res.status(400).json({ message: "email and name are required" });
     }
 
-    const query = `
-        INSERT INTO patient_details
-        (email, name, dob, gender, contact_no)
-        VALUES ($1,$2,$3,$4,$5)
-        RETURNING *
-    `;
+    await pool.query(
+      `INSERT INTO patient_details (email, name, dob, gender, contact_no)
+       VALUES (?, ?, ?, ?, ?)`,
+      [email, name, dob, gender, contact_no]
+    );
 
-    const result = await pool.query(query, [
-      email,
-      name,
-      dob,
-      gender,
-      contact_no,
-    ]);
+    const result = await pool.query(
+      "SELECT id, email, name, dob, gender, contact_no FROM patient_details WHERE email = ?",
+      [email]
+    );
 
     res.json({
       message: "Patient registered successfully",
@@ -44,7 +40,7 @@ const getPatientProfile = async (req, res) => {
     }
 
     const result = await pool.query(
-      "SELECT id, email, name, dob, gender, contact_no FROM patient_details WHERE email=$1",
+      "SELECT id, email, name, dob, gender, contact_no FROM patient_details WHERE email = ?",
       [email]
     );
 
@@ -66,9 +62,9 @@ const getPatientHistory = async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT pr_id, email, report, is_verified
+      `SELECT pr_id, email, report, is_verified, created_at
        FROM patient_reports
-       WHERE email=$1
+       WHERE email = ?
        ORDER BY pr_id DESC`,
       [email]
     );
@@ -92,9 +88,9 @@ const getPatientHistoryById = async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT pr_id, email, report, is_verified
+      `SELECT pr_id, email, report, is_verified, created_at
        FROM patient_reports
-       WHERE email=$1 AND pr_id=$2`,
+       WHERE email = ? AND pr_id = ?`,
       [email, reportId]
     );
 
@@ -107,6 +103,7 @@ const getPatientHistoryById = async (req, res) => {
     return res.status(500).json({ message: error.message });
   }
 };
+
 
 module.exports = {
   registerPatient,

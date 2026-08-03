@@ -1,13 +1,21 @@
 const pool = require('../config/db');
 
 async function savePatientReport(email, report) {
-  const query = `
-    INSERT INTO patient_reports (email, report, is_verified)
-    VALUES ($1, $2::jsonb, FALSE)
-    RETURNING pr_id, email, is_verified
-  `;
+  await pool.query(
+    `INSERT INTO patient_reports (email, report, is_verified)
+     VALUES (?, ?, FALSE)`,
+    [email, JSON.stringify(report)]
+  );
 
-  const result = await pool.query(query, [email, JSON.stringify(report)]);
+  const result = await pool.query(
+    `SELECT pr_id, email, is_verified
+     FROM patient_reports
+     WHERE email = ?
+     ORDER BY pr_id DESC
+     LIMIT 1`,
+    [email]
+  );
+
   return result.rows[0];
 }
 

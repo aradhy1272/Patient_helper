@@ -10,6 +10,7 @@ Basic full-stack project structure:
 
 - Node.js 18+
 - npm 9+
+- MySQL 8+
 
 ## Setup
 
@@ -22,6 +23,14 @@ npm install
 cd ../server
 npm install
 ```
+
+Create the MySQL database and tables:
+
+```bash
+mysql -u root -p < server/database/schema.sql
+```
+
+Update `server/.env` with your MySQL credentials (see `server/.env.example`).
 
 ## Run (Development)
 
